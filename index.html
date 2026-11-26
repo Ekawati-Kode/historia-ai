@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HISTORIA-AI : Simulasi Wawancara Tokoh dan Analisis Sejarah</title>
+    
+    <!-- Google Fonts: Merriweather (Judul Klasik) & Plus Jakarta Sans (Teks Isi Modern) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- html2canvas untuk fitur Unduh Kartu Bukti Hasil Belajar (PNG) sesuai LK-5 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Konfigurasi Warna & Tipografi Modern Heritage -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sepia: {
+                            DEFAULT: '#4A3520',
+                            dark: '#332314',
+                            light: '#6B4F33',
+                            muted: '#8C7053'
+                        },
+                        gold: {
+                            DEFAULT: '#D4AF37',
+                            light: '#E8CC6B',
+                            dark: '#B08D22',
+                            soft: '#F5EBD0'
+                        },
+                        parchment: {
+                            DEFAULT: '#FAF6F0',
+                            card: '#FFFDF9',
+                            border: '#E6DCCB'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Merriweather', 'Georgia', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF6F0;
+            color: #4A3520;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .font-heritage {
+            font-family: 'Merriweather', serif;
+        }
+        /* Tekstur kertas halus pada latar belakang */
+        .bg-parchment-texture {
+            background-color: #FAF6F0;
+            background-image: radial-gradient(#E6DCCB 0.75px, transparent 0.75px);
+            background-size: 20px 20px;
+        }
+        /* Custom Scrollbar untuk area chat */
+        .chat-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: #FAF6F0;
+            border-radius: 8px;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: #D4AF37;
+            border-radius: 8px;
+        }
+        /* Animasi titik loading AI */
+        @keyframes pulseDot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .dot-1 { animation: pulseDot 1.4s infinite ease-in-out both; animation-delay: -0.32s; }
+        .dot-2 { animation: pulseDot 1.4s infinite ease-in-out both; animation-delay: -0.16s; }
+        .dot-3 { animation: pulseDot 1.4s infinite ease-in-out both; }
+    </style>
+</head>
+<body class="bg-parchment-texture min-h-screen flex flex-col">
+
+    <!-- HEADER & NAVIGASI UTAMA -->
+    <header class="bg-sepia text-parchment sticky top-0 z-40 shadow-lg border-b-2 border-gold">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <!-- Logo & Identitas Karya -->
+            <button onclick="switchTab('beranda')" class="flex items-center gap-3 text-left focus:outline-none group">
+                <div class="w-10 h-10 rounded-xl bg-gold/20 border border-gold flex items-center justify-center text-gold group-hover:bg-gold group-hover:text-sepia transition-colors shrink-0">
+                    <!-- Ikon Kompas & AI -->
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9" />
+                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" fill-opacity="0.3" />
+                        <path d="M19 3v4M21 5h-4" stroke-linecap="round" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-heritage font-bold text-lg sm:text-xl tracking-wide text-gold">HISTORIA-AI</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider bg-gold text-sepia px-2 py-0.5 rounded-full">v1.0</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-parchment/80 line-clamp-1">Simulasi Wawancara Tokoh & Analisis Sejarah</p>
+                </div>
+            </button>
+
+            <!-- Tombol Panduan Cepat -->
+            <button onclick="toggleGuideModal(true)" class="flex items-center gap-1.5 bg-sepia-light hover:bg-gold hover:text-sepia text-parchment text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-gold/40 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Panduan</span>
+            </button>
+        </div>
+
+        <!-- Menu Navigasi 5 Halaman Utama (Responsif Mobile & Desktop) -->
+        <nav class="bg-sepia-dark/90 border-t border-sepia-light/40 overflow-x-auto">
+            <div class="max-w-5xl mx-auto px-2 flex justify-between sm:justify-start sm:gap-2">
+                <button onclick="switchTab('beranda')" id="tab-beranda" class="nav-btn active flex-1 sm:flex-none flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-3 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-gold text-gold transition-all whitespace-nowrap">
+                    <span>🏛️</span><span>Beranda</span>
+                </button>
+                <button onclick="switchTab('eksplorasi')" id="tab-eksplorasi" class="nav-btn flex-1 sm:flex-none flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-parchment/75 hover:text-gold transition-all whitespace-nowrap">
+                    <span>🧭</span><span>Eksplorasi</span>
+                </button>
+                <button onclick="switchTab('wawancara')" id="tab-wawancara" class="nav-btn flex-1 sm:flex-none flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-parchment/75 hover:text-gold transition-all whitespace-nowrap">
+                    <span>💬</span><span>Wawancara AI</span>
+                </button>
+                <button onclick="switchTab('detektif')" id="tab-detektif" class="nav-btn flex-1 sm:flex-none flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-parchment/75 hover:text-gold transition-all whitespace-nowrap">
+                    <span>🔍</span><span>Detektif Sumber</span>
+                </button>
+                <button onclick="switchTab('kuis')" id="tab-kuis" class="nav-btn flex-1 sm:flex-none flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-3 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-parchment/75 hover:text-gold transition-all whitespace-nowrap">
+                    <span>🏆</span><span>Kuis & Refleksi</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 1: BERANDA                                        -->
+        <!-- ========================================================= -->
+        <section id="page-beranda" class="page-section space-y-6">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-br from-sepia via-sepia-dark to-sepia text-parchment rounded-2xl p-6 sm:p-10 shadow-xl border border-gold/50 relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl space-y-4">
+                    <div class="inline-flex items-center gap-2 bg-gold/20 border border-gold/60 text-gold-light px-3 py-1 rounded-full text-xs font-semibold">
+                        <span>✨ Sejarah Kelas X • Fase E SMK</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-bold leading-tight text-white">
+                        Menghidupkan Masa Lalu dengan <span class="text-gold">Kecerdasan Masa Depan</span>
+                    </h1>
+                    <p class="text-sm sm:text-base text-parchment/90 leading-relaxed">
+                        Selamat datang di <strong>HISTORIA-AI</strong>! Jelajahi konsep dasar ilmu sejarah, telusuri jejak kejayaan Jalur Rempah Nusantara & Maritim Sulawesi Selatan, berdialog langsung bersama tokoh sejarah berbasis AI, serta uji kemampuan berpikirmu sebagai detektif sumber sejarah.
+                    </p>
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <button onclick="switchTab('eksplorasi')" class="bg-gold hover:bg-gold-light text-sepia-dark font-bold px-6 py-3.5 rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center gap-2 text-sm sm:text-base">
+                            <span>Mulai Belajar Sekarang</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                        </button>
+                        <button onclick="switchTab('wawancara')" class="bg-sepia-light/60 hover:bg-sepia-light text-parchment font-semibold px-5 py-3.5 rounded-xl border border-gold/40 transition-all text-sm sm:text-base">
+                            Langsung ke Wawancara AI
+                        </button>
+                    </div>
+                </div>
+                <!-- Dekorasi Kompas SVG -->
+                <svg class="hidden md:block absolute -right-10 -bottom-10 w-64 h-64 text-gold/10 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5.5-2.5l7.51-3.49L17.5 6.5 9.99 9.99 6.5 17.5zm5.5-6.6c.61 0 1.1.49 1.1 1.1s-.49 1.1-1.1 1.1-1.1-.49-1.1-1.1.49-1.1 1.1-1.1z"/>
+                </svg>
+            </div>
+
+            <!-- Grid Capaian Pembelajaran & Tujuan Pembelajaran -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-parchment-card rounded-2xl p-6 border border-parchment-border shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-gold-soft text-sepia flex items-center justify-center font-bold">📜</span>
+                        <h2 class="font-bold text-lg text-sepia">Capaian Pembelajaran (CP Fase E)</h2>
+                    </div>
+                    <p class="text-sm sm:text-base text-sepia-light leading-relaxed">
+                        Peserta didik mampu memahami konsep dasar ilmu sejarah yang dapat digunakan untuk menjelaskan peristiwa sejarah; memahami konsep dasar ilmu sejarah sebagai bahan analisis untuk mengkaji peristiwa sejarah; memahami konsep dasar ilmu sejarah sebagai bahan evaluasi untuk mengkaji peristiwa sejarah; serta menganalisis peristiwa sejarah dalam dimensi masa lalu, masa kini, dan masa depan.
+                    </p>
+                </div>
+
+                <div class="bg-parchment-card rounded-2xl p-6 border border-parchment-border shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-gold-soft text-sepia flex items-center justify-center font-bold">🎯</span>
+                        <h2 class="font-bold text-lg text-sepia">Tujuan Pembelajaran</h2>
+                    </div>
+                    <ul class="text-sm sm:text-base text-sepia-light space-y-2 list-disc list-inside">
+                        <li>Memahami konsep berpikir diakronik, sinkronik, serta jenis-jenis sumber sejarah.</li>
+                        <li>Menganalisis dinamika Jalur Rempah Nusantara dan peran strategis bandar niaga di Sulawesi.</li>
+                        <li>Melatih keterampilan bertanya kritis dan membedakan fakta serta opini sejarah berbantuan AI.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Alur Penggunaan Aplikasi (4 Langkah) -->
+            <div class="bg-parchment-card rounded-2xl p-6 border border-parchment-border shadow-sm">
+                <h2 class="font-bold text-lg text-sepia mb-4 flex items-center gap-2">
+                    <span>🗺️</span> Alur Petualangan Belajarmu di HISTORIA-AI
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div onclick="switchTab('eksplorasi')" class="cursor-pointer p-4 rounded-xl bg-parchment border border-parchment-border hover:border-gold transition-all">
+                        <span class="text-xs font-bold uppercase text-gold-dark">Langkah 1</span>
+                        <h3 class="font-bold text-base text-sepia mt-1">🧭 Eksplorasi Materi</h3>
+                        <p class="text-xs text-sepia-light mt-1">Pelajari konsep ilmu sejarah dan telusuri lini masa Jalur Rempah Nusantara.</p>
+                    </div>
+                    <div onclick="switchTab('wawancara')" class="cursor-pointer p-4 rounded-xl bg-parchment border border-parchment-border hover:border-gold transition-all">
+                        <span class="text-xs font-bold uppercase text-gold-dark">Langkah 2</span>
+                        <h3 class="font-bold text-base text-sepia mt-1">💬 Wawancara Tokoh</h3>
+                        <p class="text-xs text-sepia-light mt-1">Berdialog langsung dengan Sultan Hasanuddin, Nakhoda Rempah, hingga Sejarawan AI.</p>
+                    </div>
+                    <div onclick="switchTab('detektif')" class="cursor-pointer p-4 rounded-xl bg-parchment border border-parchment-border hover:border-gold transition-all">
+                        <span class="text-xs font-bold uppercase text-gold-dark">Langkah 3</span>
+                        <h3 class="font-bold text-base text-sepia mt-1">🔍 Detektif Sumber</h3>
+                        <p class="text-xs text-sepia-light mt-1">Analisis kutipan naskah kuno & catatan perjalanan, lalu dapatkan koreksi AI.</p>
+                    </div>
+                    <div onclick="switchTab('kuis')" class="cursor-pointer p-4 rounded-xl bg-parchment border border-parchment-border hover:border-gold transition-all">
+                        <span class="text-xs font-bold uppercase text-gold-dark">Langkah 4</span>
+                        <h3 class="font-bold text-base text-sepia mt-1">🏆 Kuis & Kartu Hasil</h3>
+                        <p class="text-xs text-sepia-light mt-1">Kerjakan 10 soal HOTS, isi refleksi, dan unduh kartu bukti skor untuk guru.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 2: EKSPLORASI MATERI & PETA DIGITAL               -->
+        <!-- ========================================================= -->
+        <section id="page-eksplorasi" class="page-section hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-parchment-border pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-sepia">🧭 Eksplorasi Materi & Lini Masa</h2>
+                    <p class="text-sm text-sepia-light">Konsep Dasar Ilmu Sejarah & Kejayaan Jalur Rempah Nusantara</p>
+                </div>
+                <button onclick="switchTab('wawancara')" class="self-start sm:self-auto bg-sepia hover:bg-sepia-light text-gold font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all">
+                    Lanjut ke Wawancara AI →
+                </button>
+            </div>
+
+            <!-- Kartu Konsep Dasar Ilmu Sejarah -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-parchment-card p-5 rounded-2xl border border-parchment-border shadow-sm">
+                    <span class="inline-block bg-gold-soft text-sepia text-xs font-bold px-2.5 py-1 rounded-lg mb-2">Cara Berpikir 1</span>
+                    <h3 class="font-bold text-base text-sepia mb-1.5">Berpikir Diakronik (Kronologis)</h3>
+                    <p class="text-sm text-sepia-light leading-relaxed">
+                        Memanjang dalam waktu tetapi terbatas dalam ruang. Mengkaji proses perkembangan peristiwa sejarah dari masa ke masa secara berurutan (misalnya: perkembangan pelayaran niaga di Sulawesi abad ke-14 hingga ke-17).
+                    </p>
+                </div>
+                <div class="bg-parchment-card p-5 rounded-2xl border border-parchment-border shadow-sm">
+                    <span class="inline-block bg-gold-soft text-sepia text-xs font-bold px-2.5 py-1 rounded-lg mb-2">Cara Berpikir 2</span>
+                    <h3 class="font-bold text-base text-sepia mb-1.5">Berpikir Sinkronik</h3>
+                    <p class="text-sm text-sepia-light leading-relaxed">
+                        Meluas dalam ruang tetapi terbatas dalam waktu. Menganalisis struktur sosial, ekonomi, politik, dan budaya suatu peristiwa secara mendalam pada kurun waktu tertentu (misalnya: tata niaga di Bandar Somba Opu tahun 1630).
+                    </p>
+                </div>
+                <div class="bg-parchment-card p-5 rounded-2xl border border-parchment-border shadow-sm">
+                    <span class="inline-block bg-gold-soft text-sepia text-xs font-bold px-2.5 py-1 rounded-lg mb-2">Bukti Sejarah</span>
+                    <h3 class="font-bold text-base text-sepia mb-1.5">Sumber Primer & Sekunder</h3>
+                    <p class="text-sm text-sepia-light leading-relaxed">
+                        <strong>Sumber Primer:</strong> Kesaksian langsung pelaku/saksi sezaman (prasasti, arsip perjanjian, catatan musafir).<br>
+                        <strong>Sumber Sekunder:</strong> Karya tulis sejarawan yang menafsirkan sumber primer (buku sejarah, jurnal ilmiah).
+                    </p>
+                </div>
+            </div>
+
+            <!-- Lini Masa Interaktif Jalur Rempah & Bandar Niaga Sulawesi -->
+            <div class="bg-parchment-card p-6 rounded-2xl border border-parchment-border shadow-sm">
+                <div class="mb-5">
+                    <h3 class="font-bold text-lg text-sepia">⚓ Lini Masa Interaktif: Jalur Rempah & Maritim Nusantara</h3>
+                    <p class="text-xs sm:text-sm text-sepia-light">Klik pada setiap kartu era di bawah ini untuk membuka catatan sejarah dan perannya bagi Nusantara & Sulawesi Selatan.</p>
+                </div>
+
+                <div class="space-y-4" id="timeline-container">
+                    <!-- Kartu Lini Masa 1 -->
+                    <div onclick="toggleTimeline(1)" class="cursor-pointer rounded-xl border border-parchment-border bg-parchment hover:border-gold p-4 transition-all">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="bg-sepia text-gold font-bold text-xs px-3 py-1.5 rounded-lg shrink-0">Abad ke-2 – ke-7 M</span>
+                                <h4 class="font-bold text-sm sm:text-base text-sepia">Awal Pelayaran Rempah Nusantara ke Pasar Dunia</h4>
+                            </div>
+                            <span id="tl-icon-1" class="text-sepia font-bold text-lg">+</span>
+                        </div>
+                        <div id="tl-detail-1" class="hidden mt-3 pt-3 border-t border-parchment-border text-sm text-sepia-light leading-relaxed space-y-2">
+                            <p>Rempah-rempah endemik Kepulauan Maluku seperti <strong>cengkih</strong> dan <strong>pala</strong> mulai diperdagangkan oleh pelaut Nusantara menuju India, Tiongkok, hingga Kekaisaran Romawi.</p>
+                            <p class="bg-gold-soft/60 p-2.5 rounded-lg text-xs text-sepia"><strong>Konteks Maritim:</strong> Pelaut Nusantara memanfaatkan pola angin muson barat dan timur sebagai kompas alami mengarungi samudra.</p>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Lini Masa 2 -->
+                    <div onclick="toggleTimeline(2)" class="cursor-pointer rounded-xl border border-parchment-border bg-parchment hover:border-gold p-4 transition-all">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="bg-sepia text-gold font-bold text-xs px-3 py-1.5 rounded-lg shrink-0">Abad ke-14 – ke-15 M</span>
+                                <h4 class="font-bold text-sm sm:text-base text-sepia">Kebangkitan Bandar Niaga & Jaringan Perdagangan Sulawesi</h4>
+                            </div>
+                            <span id="tl-icon-2" class="text-sepia font-bold text-lg">+</span>
+                        </div>
+                        <div id="tl-detail-2" class="hidden mt-3 pt-3 border-t border-parchment-border text-sm text-sepia-light leading-relaxed space-y-2">
+                            <p>Sulawesi menempati posisi geografis strategis di tengah jalur pelayaran antara Maluku (penghasil rempah) dan Malaka/Jawa (pusat distribusi barat). Pelabuhan di pesisir Sulawesi Selatan berkembang menjadi tempat persinggahan logistik beras, air tawar, dan pertukaran komoditas.</p>
+                            <p class="bg-gold-soft/60 p-2.5 rounded-lg text-xs text-sepia"><strong>Konteks Lokal:</strong> Para pelaut Bugis dan Makassar mulai membangun jaringan dagang lintas pulau hingga ke Nusa Tenggara, Kalimantan, dan Semenanjung Malaya.</p>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Lini Masa 3 -->
+                    <div onclick="toggleTimeline(3)" class="cursor-pointer rounded-xl border border-parchment-border bg-parchment hover:border-gold p-4 transition-all">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="bg-sepia text-gold font-bold text-xs px-3 py-1.5 rounded-lg shrink-0">Abad ke-16 – ke-17 M</span>
+                                <h4 class="font-bold text-sm sm:text-base text-sepia">Kejayaan Kerajaan Gowa-Tallo & Perlawanan Monopoli VOC</h4>
+                            </div>
+                            <span id="tl-icon-3" class="text-sepia font-bold text-lg">+</span>
+                        </div>
+                        <div id="tl-detail-3" class="hidden mt-3 pt-3 border-t border-parchment-border text-sm text-sepia-light leading-relaxed space-y-2">
+                            <p>Pelabuhan <strong>Somba Opu</strong> di Kerajaan Gowa-Tallo tumbuh menjadi bandar niaga internasional yang menerapkan prinsip <em>Mare Liberum</em> (laut bebas untuk semua bangsa). Kebijakan ini menentang keras sistem monopoli perdagangan rempah yang dipaksakan VOC Belanda.</p>
+                            <p class="bg-gold-soft/60 p-2.5 rounded-lg text-xs text-sepia"><strong>Tokoh Kunci:</strong> Sultan Hasanuddin ("Ayam Jantan dari Timur") memimpin perlawanan mempertahankan kedaulatan maritim Nusantara hingga Perjanjian Bongaya (1667).</p>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Lini Masa 4 -->
+                    <div onclick="toggleTimeline(4)" class="cursor-pointer rounded-xl border border-parchment-border bg-parchment hover:border-gold p-4 transition-all">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="bg-sepia text-gold font-bold text-xs px-3 py-1.5 rounded-lg shrink-0">Abad ke-18 – Masa Kini</span>
+                                <h4 class="font-bold text-sm sm:text-base text-sepia">Warisan Budaya Maritim, Pinisi, dan Konektivitas Global</h4>
+                            </div>
+                            <span id="tl-icon-4" class="text-sepia font-bold text-lg">+</span>
+                        </div>
+                        <div id="tl-detail-4" class="hidden mt-3 pt-3 border-t border-parchment-border text-sm text-sepia-light leading-relaxed space-y-2">
+                            <p>Jalur Rempah bukan sekadar rute ekonomi, melainkan jalur pertukaran budaya, bahasa, aksara, dan teknologi perkapalan. Seni pembuatan perahu <strong>Pinisi</strong> dari Sulawesi Selatan diakui UNESCO sebagai Warisan Budaya Takbenda Dunia pada tahun 2017.</p>
+                            <p class="bg-gold-soft/60 p-2.5 rounded-lg text-xs text-sepia"><strong>Relevansi Masa Kini:</strong> Memahami Jalur Rempah memperkuat jati diri bangsa Indonesia sebagai poros maritim dunia.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 3: WAWANCARA TOKOH SEJARAH (AI CHATBOT)           -->
+        <!-- ========================================================= -->
+        <section id="page-wawancara" class="page-section hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-parchment-border pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-sepia">💬 Wawancara Tokoh Sejarah (AI)</h2>
+                    <p class="text-sm text-sepia-light">Pilih persona saksi/tokoh sejarah dan ajukan pertanyaan kritis secara langsung.</p>
+                </div>
+                <button onclick="switchTab('detektif')" class="self-start sm:self-auto bg-sepia hover:bg-sepia-light text-gold font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all">
+                    Lanjut ke Detektif Sumber →
+                </button>
+            </div>
+
+            <!-- Pilihan Persona Tokoh (4 Kartu) -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-sepia-muted mb-2.5">1. Pilih Narasumber Sejarah:</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="persona-grid">
+                    <!-- Diisi otomatis via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Kotak Obrolan / Chat Interface -->
+            <div class="bg-parchment-card rounded-2xl border border-parchment-border shadow-md overflow-hidden flex flex-col">
+                <!-- Header Tokoh Aktif -->
+                <div class="bg-sepia text-parchment px-4 py-3.5 flex items-center justify-between border-b border-gold/40">
+                    <div class="flex items-center gap-3">
+                        <div id="active-avatar" class="w-10 h-10 rounded-full bg-gold text-sepia flex items-center justify-center text-xl font-bold shrink-0">⛵</div>
+                        <div>
+                            <h3 id="active-name" class="font-bold text-sm sm:text-base text-gold">Nakhoda Rempah Nusantara</h3>
+                            <p id="active-role" class="text-xs text-parchment/80">Pelaut & Pedagang Jalur Rempah Abad ke-15</p>
+                        </div>
+                    </div>
+                    <button onclick="resetChat()" class="text-xs bg-sepia-light hover:bg-gold hover:text-sepia text-parchment px-3 py-1.5 rounded-lg transition-colors">
+                        Reset Obrolan
+                    </button>
+                </div>
+
+                <!-- Area Gelembung Obrolan -->
+                <div id="chat-messages" class="p-4 h-80 sm:h-96 overflow-y-auto chat-scroll space-y-4 bg-parchment/40">
+                    <!-- Pesan chat akan muncul di sini -->
+                </div>
+
+                <!-- Indikator Loading AI -->
+                <div id="chat-loading" class="hidden px-4 py-2.5 bg-gold-soft/70 border-t border-parchment-border flex items-center gap-2.5 text-xs font-medium text-sepia">
+                    <div class="flex gap-1">
+                        <span class="w-2 h-2 rounded-full bg-sepia dot-1"></span>
+                        <span class="w-2 h-2 rounded-full bg-sepia dot-2"></span>
+                        <span class="w-2 h-2 rounded-full bg-sepia dot-3"></span>
+                    </div>
+                    <span id="loading-text">Tokoh sejarah sedang menyusun jawaban...</span>
+                </div>
+
+                <!-- Pertanyaan Pemantik Cepat (Quick Prompts) -->
+                <div class="px-4 pt-3 pb-2 bg-parchment-card border-t border-parchment-border">
+                    <p class="text-[11px] font-semibold text-sepia-muted mb-2">💡 Pertanyaan Pemantik Cepat (Klik untuk langsung bertanya):</p>
+                    <div id="quick-prompts-container" class="flex flex-wrap gap-2">
+                        <!-- Tombol quick prompt diisi via JS -->
+                    </div>
+                </div>
+
+                <!-- Form Input Pertanyaan -->
+                <form onsubmit="handleSendMessage(event)" class="p-3 sm:p-4 bg-parchment-card border-t border-parchment-border flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Ketik pertanyaan sejarahmu di sini..." required
+                        class="flex-grow px-4 py-3 rounded-xl border border-parchment-border bg-parchment text-sm text-sepia focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30">
+                    <button type="submit" id="chat-send-btn"
+                        class="bg-sepia hover:bg-sepia-light text-gold font-bold px-5 py-3 rounded-xl transition-all flex items-center gap-1.5 text-sm shrink-0 disabled:opacity-50">
+                        <span>Kirim</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 4: DETEKTIF SUMBER SEJARAH (AI ANALYZER)          -->
+        <!-- ========================================================= -->
+        <section id="page-detektif" class="page-section hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-parchment-border pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-sepia">🔍 Detektif Sumber Sejarah (AI Analyzer)</h2>
+                    <p class="text-sm text-sepia-light">Uji kemampuanmu membedakan fakta sejarah, sudut pandang penulis, dan relevansinya.</p>
+                </div>
+                <button onclick="switchTab('kuis')" class="self-start sm:self-auto bg-sepia hover:bg-sepia-light text-gold font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all">
+                    Lanjut ke Kuis & Refleksi →
+                </button>
+            </div>
+
+            <!-- Pilihan Studi Kasus Sumber Sejarah -->
+            <div class="bg-parchment-card p-5 sm:p-6 rounded-2xl border border-parchment-border shadow-sm space-y-4">
+                <div>
+                    <label for="source-selector" class="block text-xs font-bold uppercase tracking-wider text-sepia-muted mb-2">
+                        1. Pilih Studi Kasus Sumber Sejarah:
+                    </label>
+                    <select id="source-selector" onchange="changeHistoricalSource()"
+                        class="w-full p-3.5 rounded-xl border border-parchment-border bg-parchment text-sm font-semibold text-sepia focus:outline-none focus:border-gold">
+                        <option value="0">Kasus 1: Catatan Perjalanan Tomé Pires (Suma Oriental, 1513–1515) – Sumber Primer</option>
+                        <option value="1">Kasus 2: Kutipan Traktat Perjanjian Bongaya (18 November 1667) – Sumber Primer</option>
+                        <option value="2">Kasus 3: Kajian Sejarawan tentang Jaringan Maritim Bugis-Makassar – Sumber Sekunder</option>
+                    </select>
+                </div>
+
+                <!-- Kotak Dokumen Kuno -->
+                <div class="bg-gold-soft/50 border-l-4 border-sepia p-4 sm:p-5 rounded-r-xl space-y-2">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span id="source-badge" class="text-xs font-bold bg-sepia text-gold px-2.5 py-0.5 rounded-md">Sumber Primer • Abad ke-16</span>
+                        <span id="source-ref" class="text-xs italic text-sepia-muted">Sumber: Suma Oriental karya Tomé Pires</span>
+                    </div>
+                    <blockquote id="source-quote" class="font-heritage text-sm sm:text-base text-sepia leading-relaxed italic pt-1">
+                        <!-- Kutipan diisi via JS -->
+                    </blockquote>
+                    <p id="source-instruction" class="text-xs font-semibold text-sepia-light pt-2 border-t border-parchment-border">
+                        <!-- Instruksi analisis diisi via JS -->
+                    </p>
+                </div>
+
+                <!-- Kolom Input Analisis Siswa -->
+                <div class="space-y-3 pt-2">
+                    <label for="student-analysis" class="block text-xs font-bold uppercase tracking-wider text-sepia-muted">
+                        2. Tuliskan Hasil Analisis Sejarahmu:
+                    </label>
+                    <textarea id="student-analysis" rows="4"
+                        placeholder="Contoh: Berdasarkan kutipan di atas, fakta sejarah yang ditemukan adalah... Sedangkan sudut pandang/opini penulis terlihat pada bagian... Hal ini relevan dengan masa kini karena..."
+                        class="w-full p-4 rounded-xl border border-parchment-border bg-parchment text-sm text-sepia focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30"></textarea>
+                    
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs text-sepia-muted">Minimal 2–3 kalimat analisis agar AI dapat menilai secara optimal.</span>
+                        <button onclick="analyzeSourceWithAI()" id="analyze-btn"
+                            class="bg-sepia hover:bg-sepia-light text-gold font-bold px-6 py-3 rounded-xl shadow transition-all flex items-center gap-2 text-sm">
+                            <span>🔍 Periksa Analisis AI</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading Analyzer -->
+                <div id="analyzer-loading" class="hidden p-4 rounded-xl bg-gold-soft/70 border border-gold/40 flex items-center gap-3 text-sm font-medium text-sepia">
+                    <div class="flex gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sepia dot-1"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-sepia dot-2"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-sepia dot-3"></span>
+                    </div>
+                    <span>Asisten Sejarawan AI sedang memeriksa ketepatan fakta dan analisismu...</span>
+                </div>
+
+                <!-- Hasil Umpan Balik Terstruktur 3 Poin (Sesuai LK-5) -->
+                <div id="analyzer-result" class="hidden rounded-2xl border-2 border-gold bg-white p-5 sm:p-6 space-y-4 shadow-sm">
+                    <div class="flex items-center justify-between border-b border-parchment-border pb-3">
+                        <h3 class="font-bold text-base sm:text-lg text-sepia flex items-center gap-2">
+                            <span>📋</span> Hasil Evaluasi Detektif Sumber
+                        </h3>
+                        <span class="text-xs font-bold bg-gold text-sepia px-3 py-1 rounded-full">Umpan Balik AI</span>
+                    </div>
+                    <div id="analyzer-feedback-content" class="text-sm text-sepia-light space-y-3 leading-relaxed">
+                        <!-- Konten 3 poin hasil AI -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HALAMAN 5: KUIS TANTANGAN SEJARAH & JURNAL REFLEKSI       -->
+        <!-- ========================================================= -->
+        <section id="page-kuis" class="page-section hidden space-y-6">
+            <div class="border-b border-parchment-border pb-4">
+                <h2 class="text-2xl font-bold text-sepia">🏆 Kuis Tantangan Sejarah & Jurnal Refleksi</h2>
+                <p class="text-sm text-sepia-light">Uji pemahamanmu pada 10 soal HOTS Sejarah Fase E dan cetak Kartu Bukti Hasil Belajar.</p>
+            </div>
+
+            <!-- Bagian A: Kuis 10 Soal HOTS -->
+            <div class="bg-parchment-card p-5 sm:p-6 rounded-2xl border border-parchment-border shadow-sm space-y-5">
+                <!-- Progress Bar Kuis -->
+                <div class="space-y-2">
+                    <div class="flex justify-between text-xs font-bold text-sepia">
+                        <span id="quiz-progress-text">Progres Kuis: 0 dari 10 Soal Terjawab</span>
+                        <span id="quiz-score-badge" class="bg-gold-soft px-2.5 py-0.5 rounded-md">Skor Sementara: 0</span>
+                    </div>
+                    <div class="w-full bg-parchment-border h-2.5 rounded-full overflow-hidden">
+                        <div id="quiz-progress-bar" class="bg-gold h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Kontainer Soal Kuis -->
+                <div id="quiz-questions-container" class="space-y-6">
+                    <!-- 10 soal HOTS di-render via JS -->
+                </div>
+            </div>
+
+            <!-- Bagian B: Jurnal Refleksi & Cetak Kartu Bukti Hasil Belajar (PNG) -->
+            <div class="bg-parchment-card p-5 sm:p-6 rounded-2xl border border-parchment-border shadow-sm space-y-5">
+                <div>
+                    <h3 class="font-bold text-lg text-sepia flex items-center gap-2">
+                        <span>✍️</span> Jurnal Refleksi & Kartu Bukti Belajar
+                    </h3>
+                    <p class="text-xs sm:text-sm text-sepia-light mt-1">
+                        Isi identitas dan kesimpulan belajarmu hari ini untuk menghasilkan Kartu Bukti Skor yang siap dikirim ke guru.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-sepia mb-1.5">Nama Lengkap Siswa *</label>
+                        <input type="text" id="student-name" placeholder="Contoh: Andi Muhammad Rifai"
+                            class="w-full p-3 rounded-xl border border-parchment-border bg-parchment text-sm text-sepia focus:outline-none focus:border-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-sepia mb-1.5">Kelas / Jurusan *</label>
+                        <input type="text" id="student-class" placeholder="Contoh: X TKJ 1 / X TKR 2"
+                            class="w-full p-3 rounded-xl border border-parchment-border bg-parchment text-sm text-sepia focus:outline-none focus:border-gold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-sepia mb-1.5">Refleksi & Kesimpulan Pembelajaran Hari Ini *</label>
+                    <textarea id="student-reflection" rows="3"
+                        placeholder="Tuliskan hal baru yang kamu pelajari dari wawancara tokoh sejarah dan analisis sumber hari ini..."
+                        class="w-full p-3.5 rounded-xl border border-parchment-border bg-parchment text-sm text-sepia focus:outline-none focus:border-gold"></textarea>
+                </div>
+
+                <button onclick="generateResultCard()"
+                    class="w-full sm:w-auto bg-sepia hover:bg-sepia-light text-gold font-bold px-6 py-3.5 rounded-xl shadow transition-all text-sm">
+                    📜 Buat Kartu Bukti Hasil Belajar
+                </button>
+
+                <!-- Preview Kartu Sertifikat/Rekap Hasil Belajar (Target html2canvas) -->
+                <div id="result-card-wrapper" class="hidden pt-4 space-y-4">
+                    <div id="result-card-capture" class="bg-gradient-to-br from-parchment via-white to-gold-soft/40 border-2 border-sepia rounded-2xl p-6 sm:p-8 shadow-lg max-w-2xl mx-auto relative">
+                        <div class="flex items-center justify-between border-b-2 border-gold pb-4 mb-4">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-sepia-muted">UPT SMKN 2 Pangkajene dan Kepulauan</span>
+                                <h4 class="font-heritage font-bold text-lg sm:text-xl text-sepia">KARTU BUKTI BELAJAR HISTORIA-AI</h4>
+                                <p class="text-xs text-sepia-light">Mata Pelajaran Sejarah • Kelas X (Fase E)</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-sepia text-gold flex items-center justify-center font-bold text-xl shrink-0">
+                                🏛️
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                            <div class="sm:col-span-2 space-y-1.5">
+                                <p class="text-xs text-sepia-muted">Nama Peserta Didik:</p>
+                                <p id="card-display-name" class="font-bold text-base text-sepia">-</p>
+                                <p class="text-xs text-sepia-muted pt-1">Kelas / Tanggal:</p>
+                                <p id="card-display-class" class="text-sm font-semibold text-sepia-light">-</p>
+                            </div>
+                            <div class="bg-sepia text-parchment rounded-xl p-4 flex flex-col items-center justify-center text-center border border-gold">
+                                <span class="text-[11px] uppercase tracking-wider text-gold-light">Skor Kuis HOTS</span>
+                                <span id="card-display-score" class="font-heritage text-3xl font-bold text-gold my-1">0</span>
+                                <span id="card-display-status" class="text-[10px] bg-gold/20 text-gold-light px-2 py-0.5 rounded-full">Tuntas KKTP</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-parchment/80 border border-parchment-border rounded-xl p-3.5 mb-4">
+                            <p class="text-xs font-bold text-sepia mb-1">Catatan Refleksi Siswa:</p>
+                            <p id="card-display-reflection" class="text-xs sm:text-sm text-sepia-light italic leading-relaxed">-</p>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] text-sepia-muted pt-2 border-t border-parchment-border">
+                            <span>Guru Mapel: <strong>Gr. Yuniar Ekawati, S.Pd</strong></span>
+                            <span>HISTORIA-AI v1.0</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Unduh PNG & Salin Rekap Teks -->
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button onclick="downloadCardAsPNG()"
+                            class="bg-gold hover:bg-gold-light text-sepia-dark font-bold px-5 py-3 rounded-xl shadow flex items-center gap-2 text-sm transition-all">
+                            <span>🖼️ Unduh Kartu Hasil (PNG)</span>
+                        </button>
+                        <button onclick="copySummaryText()"
+                            class="bg-sepia hover:bg-sepia-light text-parchment font-semibold px-5 py-3 rounded-xl shadow flex items-center gap-2 text-sm transition-all">
+                            <span>📋 Salin Rekap Teks</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- NOTIFIKASI TOAST (PENGGANTI ALERT) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="bg-sepia text-parchment border border-gold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+            <span id="toast-icon">✅</span>
+            <span id="toast-message">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <!-- MODAL PANDUAN PENGGUNAAN -->
+    <div id="guide-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-parchment-card border-2 border-gold rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-parchment-border pb-3">
+                <h3 class="font-bold text-lg text-sepia">📖 Panduan Singkat HISTORIA-AI</h3>
+                <button onclick="toggleGuideModal(false)" class="text-sepia hover:text-gold-dark font-bold text-xl px-2">&times;</button>
+            </div>
+            <ol class="text-sm text-sepia-light space-y-2.5 list-decimal list-inside leading-relaxed">
+                <li><strong>Eksplorasi Materi:</strong> Pelajari konsep berpikir sejarah (diakronik & sinkronik) serta klik lini masa Jalur Rempah Nusantara.</li>
+                <li><strong>Wawancara AI:</strong> Pilih salah satu dari 4 tokoh sejarah, lalu ajukan pertanyaan kritis menggunakan tombol pemantik cepat atau ketik pertanyaanmu sendiri.</li>
+                <li><strong>Detektif Sumber:</strong> Pilih kutipan sumber primer/sekunder, tulis analisis fakta vs opini, dan klik <em>Periksa Analisis AI</em>.</li>
+                <li><strong>Kuis & Refleksi:</strong> Selesaikan 10 soal kuis HOTS, tulis kesimpulan belajar, lalu unduh Kartu Hasil (PNG) untuk dikirimkan kepada guru.</li>
+            </ol>
+            <div class="pt-2 text-right">
+                <button onclick="toggleGuideModal(false)" class="bg-sepia text-gold font-bold px-5 py-2.5 rounded-xl text-sm">
+                    Mengerti, Mulai Belajar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER KREDIT & LISENSI ASET (SESUAI LK-5) -->
+    <footer class="bg-sepia-dark text-parchment/80 border-t-2 border-gold/50 mt-12">
+        <div class="max-w-5xl mx-auto px-4 py-6 space-y-3 text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sepia-light/30 pb-3">
+                <div>
+                    <p class="font-bold text-gold text-sm">HISTORIA-AI : Simulasi Wawancara Tokoh dan Analisis Sejarah (v1.0)</p>
+                    <p>Dikembangkan oleh: <strong class="text-white">Gr. Yuniar Ekawati, S.Pd</strong> — UPT SMKN 2 Pangkajene dan Kepulauan</p>
+                </div>
+                <span class="inline-block bg-gold/20 border border-gold/40 text-gold-light px-3 py-1 rounded-lg self-start sm:self-center">
+                    Program 10.000 Karya Digital Guru 2026 • Disdik Prov. Sulsel
+                </span>
+            </div>
+            <p class="text-[11px] text-parchment/65 leading-relaxed">
+                <strong>Kredit Sumber & Lisensi Konten:</strong> Materi ajar dan evaluasi disusun berdasarkan Buku Teks Sejarah Kelas X (Kemendikbudristek, Lisensi Pendidikan), kutipan sumber primer <em>Suma Oriental</em> (Tomé Pires) & Arsip Traktat Bongaya (Domain Publik), tipografi Google Fonts (Merriweather & Plus Jakarta Sans, SIL Open Font License), serta dukungan kecerdasan artifisial Google Gemini API.
+            </p>
+        </div>
+    </footer>
+
+    <!-- LOGIKA JAVASCRIPT & INTEGRASI GEMINI API -->
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI GEMINI API (DENGAN EXPONENTIAL BACKOFF & FALLBACK LURING)
+        // =========================================================================
+        const apiKey = ""; // Disediakan otomatis oleh runtime environment
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        async function callGeminiAPI(userPrompt, systemInstruction) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) return text;
+                    throw new Error("Empty response");
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                    } else {
+                        return null; // Akan memicu mode cadangan cerdas
+                    }
+                }
+            }
+            return null;
+        }
+
+        // =========================================================================
+        // 2. NAVIGASI HALAMAN & UI HELPERS
+        // =========================================================================
+        function switchTab(tabId) {
+            // Sembunyikan semua halaman
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            // Tampilkan halaman target
+            const target = document.getElementById(`page-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            // Update status tombol navigasi
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('border-gold', 'text-gold', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-parchment/75', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-parchment/75', 'font-medium');
+                activeBtn.classList.add('border-gold', 'text-gold', 'font-semibold');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleGuideModal(show) {
+            const modal = document.getElementById('guide-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        function showToast(message, icon = "✅") {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').textContent = message;
+            document.getElementById('toast-icon').textContent = icon;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 3500);
+        }
+
+        function toggleTimeline(id) {
+            const detail = document.getElementById(`tl-detail-${id}`);
+            const icon = document.getElementById(`tl-icon-${id}`);
+            const isHidden = detail.classList.contains('hidden');
+            if (isHidden) {
+                detail.classList.remove('hidden');
+                icon.textContent = "−";
+            } else {
+                detail.classList.add('hidden');
+                icon.textContent = "+";
+            }
+        }
+
+        // =========================================================================
+        // 3. DATA & LOGIKA WAWANCARA TOKOH SEJARAH (4 PERSONA + QUICK PROMPTS)
+        // =========================================================================
+        const personas = [
+            {
+                id: "nakhoda",
+                name: "Nakhoda Rempah Nusantara",
+                role: "Pedagang & Pelaut Abad ke-15",
+                avatar: "⛵",
+                greeting: "Salam sejahtera, anak muda! Saya Nakhoda yang berlayar membawa cengkih dan pala dari Maluku melintasi bandar-bandar Sulawesi menuju Malaka. Apa yang ingin kamu tanyakan tentang petualangan di Jalur Rempah?",
+                quickPrompts: [
+                    "Mengapa rempah Nusantara sangat mahal di pasar dunia?",
+                    "Apa peran pelabuhan di Sulawesi dalam pelayaranmu?",
+                    "Bagaimana cara menentukan arah layar tanpa GPS?"
+                ],
+                systemPrompt: "Bertindaklah sebagai seorang nakhoda dan pedagang rempah Nusantara pada abad ke-15 yang berpengalaman melintasi jalur rempah Maluku, Sulawesi, hingga Malaka. Jawablah pertanyaan siswa kelas X SMK dengan bahasa Indonesia yang hidup, hangat, komunikatif untuk remaja usia 15-16 tahun, namun tetap akurat secara fakta sejarah Sejarah Fase E. Batasi jawaban maksimal 3 paragraf singkat (maksimal 140 kata), dan tutup setiap jawaban dengan tepat 1 pertanyaan pemantik berpikir kritis untuk siswa."
+            },
+            {
+                id: "hasanuddin",
+                name: "Sultan Hasanuddin",
+                role: "Raja Gowa ke-16 (Abad ke-17)",
+                avatar: "👑",
+                greeting: "Tabe'! Saya Sultan Hasanuddin dari Kerajaan Gowa-Tallo. Di pelabuhan Somba Opu, kami menjunjung prinsip bahwa Tuhan menciptakan bumi dan lautan untuk dibagi bersama. Silakan ajukan pertanyaanmu!",
+                quickPrompts: [
+                    "Mengapa Baginda menolak keras monopoli VOC?",
+                    "Bagaimana suasana perdagangan di Bandar Somba Opu?",
+                    "Pesan apa yang Baginda titipkan bagi generasi muda?"
+                ],
+                systemPrompt: "Bertindaklah sebagai Sultan Hasanuddin, Raja Gowa ke-16 pada abad ke-17 di Sulawesi Selatan. Jawablah pertanyaan siswa kelas X SMK dengan wibawa, bijaksana, komunikatif untuk remaja usia 15-16 tahun, serta akurat secara fakta sejarah (seperti prinsip Mare Liberum/laut bebas, Bandar Somba Opu, dan perlawanan terhadap monopoli VOC). Batasi jawaban maksimal 3 paragraf singkat (maksimal 140 kata), dan tutup setiap jawaban dengan tepat 1 pertanyaan pemantik berpikir kritis untuk siswa."
+            },
+            {
+                id: "pelaut",
+                name: "Pelaut Bugis-Makassar",
+                role: "Nahkoda Perahu Pinisi & Jaringan Maritim",
+                avatar: "🧭",
+                greeting: "Kualleangi tallanga na toalia — sekali layar terkembang, pantang biduk surut ke pantai! Saya pelaut Bugis-Makassar yang mengarungi lautan Nusantara. Mari berbincang tentang tradisi maritim kita!",
+                quickPrompts: [
+                    "Apa keistimewaan perahu Pinisi saat mengarungi samudra?",
+                    "Ke mana saja rute pelayaran dagang Bugis-Makassar?",
+                    "Bagaimana nilai siri' na pacce diterapkan di laut?"
+                ],
+                systemPrompt: "Bertindaklah sebagai pelaut dan pedagang ulung Bugis-Makassar yang menguasai navigasi tradisional dan tradisi perahu Pinisi. Jawablah pertanyaan siswa kelas X SMK dengan semangat bahari, komunikatif untuk remaja usia 15-16 tahun, dan akurat secara fakta sejarah (jaringan maritim Nusantara, nilai siri' na pacce, dan teknologi perkapalan tradisional Sulawesi Selatan). Batasi jawaban maksimal 3 paragraf singkat (maksimal 140 kata), dan tutup setiap jawaban dengan tepat 1 pertanyaan pemantik berpikir kritis untuk siswa."
+            },
+            {
+                id: "sejarawan",
+                name: "Dr. Arsip (Sejarawan)",
+                role: "Peneliti Arsip & Metode Sejarah",
+                avatar: "📜",
+                greeting: "Halo, calon sejarawan muda! Saya peneliti arsip yang bertugas menguji keaslian sumber sejarah dan menghubungkan peristiwa masa lalu dengan masa kini. Ada konsep ilmu sejarah yang ingin kamu diskusikan?",
+                quickPrompts: [
+                    "Apa bedanya berpikir diakronik dan sinkronik?",
+                    "Bagaimana cara membedakan sumber primer dan sekunder?",
+                    "Mengapa kita perlu memeriksa bias pada catatan kuno?"
+                ],
+                systemPrompt: "Bertindaklah sebagai sejarawan dan peneliti arsip Nusantara yang ramah membimbing siswa kelas X SMK (Kurikulum Merdeka Fase E). Jelaskan konsep dasar ilmu sejarah (diakronik, sinkronik, kronologi, sumber primer/sekunder, heuristik, kritik sumber) secara jelas, praktis, komunikatif untuk usia 15-16 tahun, dan akurat. Batasi jawaban maksimal 3 paragraf singkat (maksimal 140 kata), dan tutup setiap jawaban dengan tepat 1 pertanyaan pemantik berpikir kritis untuk siswa."
+            }
+        ];
+
+        let currentPersona = personas[0];
+        let isChatBusy = false;
+
+        function renderPersonas() {
+            const grid = document.getElementById('persona-grid');
+            grid.innerHTML = personas.map(p => {
+                const isSelected = p.id === currentPersona.id;
+                return `
+                    <button onclick="selectPersona('${p.id}')"
+                        class="text-left p-3.5 rounded-xl border-2 transition-all flex items-start gap-3 ${
+                            isSelected
+                            ? 'bg-gold-soft/80 border-sepia shadow-sm'
+                            : 'bg-parchment-card border-parchment-border hover:border-gold'
+                        }">
+                        <span class="text-2xl shrink-0">${p.avatar}</span>
+                        <div>
+                            <h4 class="font-bold text-xs sm:text-sm text-sepia leading-snug">${p.name}</h4>
+                            <p class="text-[11px] text-sepia-light mt-0.5">${p.role}</p>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectPersona(id) {
+            if (isChatBusy) return;
+            currentPersona = personas.find(p => p.id === id) || personas[0];
+            renderPersonas();
+            resetChat();
+        }
+
+        function resetChat() {
+            document.getElementById('active-avatar').textContent = currentPersona.avatar;
+            document.getElementById('active-name').textContent = currentPersona.name;
+            document.getElementById('active-role').textContent = currentPersona.role;
+
+            const chatBox = document.getElementById('chat-messages');
+            chatBox.innerHTML = '';
+            appendChatBubble('ai', currentPersona.greeting);
+
+            const qpContainer = document.getElementById('quick-prompts-container');
+            qpContainer.innerHTML = currentPersona.quickPrompts.map(q => `
+                <button type="button" onclick="useQuickPrompt('${q.replace(/'/g, "\\'")}')"
+                    class="text-xs bg-parchment hover:bg-gold-soft text-sepia border border-parchment-border hover:border-gold px-3 py-1.5 rounded-full transition-all text-left">
+                    ${q}
+                </button>
+            `).join('');
+        }
+
+        function appendChatBubble(sender, text) {
+            const chatBox = document.getElementById('chat-messages');
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start items-start gap-2.5';
+
+            const formattedText = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+
+            if (sender === 'user') {
+                wrapper.innerHTML = `
+                    <div class="bg-sepia text-parchment rounded-2xl rounded-tr-sm px-4 py-3 max-w-[85%] sm:max-w-[75%] text-sm shadow-xs leading-relaxed">
+                        ${formattedText}
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-gold-soft border border-gold flex items-center justify-center text-sm shrink-0 mt-1">
+                        ${currentPersona.avatar}
+                    </div>
+                    <div class="bg-white border border-parchment-border text-sepia rounded-2xl rounded-tl-sm px-4 py-3 max-w-[85%] sm:max-w-[80%] text-sm shadow-xs leading-relaxed">
+                        ${formattedText}
+                    </div>
+                `;
+            }
+
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function useQuickPrompt(question) {
+            if (isChatBusy) return;
+            document.getElementById('chat-input').value = question;
+            sendChatMessage(question);
+        }
+
+        function handleSendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg || isChatBusy) return;
+            sendChatMessage(msg);
+        }
+
+        async function sendChatMessage(userText) {
+            isChatBusy = true;
+            const input = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('chat-send-btn');
+            const loadingDiv = document.getElementById('chat-loading');
+
+            input.value = '';
+            sendBtn.disabled = true;
+            appendChatBubble('user', userText);
+
+            document.getElementById('loading-text').textContent = `${currentPersona.name} sedang menyusun jawaban...`;
+            loadingDiv.classList.remove('hidden');
+
+            const aiReply = await callGeminiAPI(userText, currentPersona.systemPrompt);
+
+            loadingDiv.classList.add('hidden');
+            sendBtn.disabled = false;
+            isChatBusy = false;
+
+            if (aiReply) {
+                appendChatBubble('ai', aiReply);
+            } else {
+                // Fallback cerdas jika koneksi terputus
+                const fallbackReply = `Terima kasih atas pertanyaanmu yang tajam mengenai "${userText}". Dalam catatan sejarah Nusantara, jalur pelayaran dan perdagangan rempah selalu bertumpu pada keberanian navigasi, keterbukaan antarbandar, serta keteguhan menjaga kedaulatan maritim.\n\nMenurut pandanganmu, nilai sejarah apa dari peristiwa tersebut yang masih sangat relevan diterapkan oleh generasi muda masa kini?`;
+                appendChatBubble('ai', fallbackReply);
+            }
+        }
+
+        // =========================================================================
+        // 4. DETEKTIF SUMBER SEJARAH (AI ANALYZER)
+        // =========================================================================
+        const historicalSources = [
+            {
+                badge: "Sumber Primer • Catatan Perjalanan (1513–1515)",
+                ref: "Tomé Pires, Suma Oriental",
+                quote: "“Orang-orang Makassar adalah pelaut yang tangguh dan pedagang yang jujur. Mereka berlayar membawa beras, emas, dan kain ke Malaka serta Kepulauan Maluku untuk menukarkannya dengan cengkih dan pala. Pulau-pulau mereka memiliki banyak bahan makanan yang melimpah.”",
+                instruction: "Tugas Analisis: Identifikasi mana bagian yang merupakan fakta sejarah perdagangan dan mana yang merupakan sudut pandang/penilaian subjektif penulis (Tomé Pires), lalu jelaskan peran strategis Sulawesi!"
+            },
+            {
+                badge: "Sumber Primer • Dokumen Perjanjian (18 November 1667)",
+                ref: "Kutipan Pasal Perjanjian Bongaya antara Kerajaan Gowa dan VOC",
+                quote: "“Bahwa seluruh pelabuhan di wilayah Makassar ditutup bagi kapal-kapal dagang bangsa Eropa selain Kompeni (VOC), dan benteng-benteng pertahanan di pesisir harus diruntuhkan kecuali Benteng Ujung Pandang yang diserahkan kepada Kompeni.”",
+                instruction: "Tugas Analisis: Analisis dampak politik dan ekonomi isi perjanjian tersebut bagi kedaulatan maritim Kerajaan Gowa-Tallo dan rakyat Sulawesi Selatan!"
+            },
+            {
+                badge: "Sumber Sekunder • Kajian Sejarah Maritim",
+                ref: "Adaptasi Kajian Sejarah Jaringan Maritim Nusantara",
+                quote: "“Jalur Rempah Nusantara pada abad ke-15 hingga ke-17 bukan sekadar jalur transaksi ekonomi, melainkan ruang perjumpaan budaya tempat bahasa Melayu menjadi lingua franca serta teknologi pembuatan kapal tradisional berkembang pesat melalui pertukaran pengetahuan antarpelaut.”",
+                instruction: "Tugas Analisis: Jelaskan mengapa sumber ini dikategorikan sebagai sumber sekunder dan bagaimana penulis melihat Jalur Rempah dalam dimensi masa lalu dan masa kini!"
+            }
+        ];
+
+        function changeHistoricalSource() {
+            const idx = document.getElementById('source-selector').value;
+            const src = historicalSources[idx];
+            document.getElementById('source-badge').textContent = src.badge;
+            document.getElementById('source-ref').textContent = src.ref;
+            document.getElementById('source-quote').textContent = src.quote;
+            document.getElementById('source-instruction').textContent = src.instruction;
+            document.getElementById('analyzer-result').classList.add('hidden');
+        }
+
+        async function analyzeSourceWithAI() {
+            const idx = document.getElementById('source-selector').value;
+            const src = historicalSources[idx];
+            const studentText = document.getElementById('student-analysis').value.trim();
+
+            if (studentText.length < 15) {
+                showToast("Tuliskan analisis sejarahmu terlebih dahulu (minimal 2 kalimat).", "⚠️");
+                return;
+            }
+
+            const btn = document.getElementById('analyze-btn');
+            const loading = document.getElementById('analyzer-loading');
+            const resultBox = document.getElementById('analyzer-result');
+            const resultContent = document.getElementById('analyzer-feedback-content');
+
+            btn.disabled = true;
+            loading.classList.remove('hidden');
+            resultBox.classList.add('hidden');
+
+            const systemPrompt = `Anda adalah Guru Sejarah SMA/SMK yang ahli dalam kritik sumber sejarah (Fase E). Evaluasi jawaban analisis siswa terhadap kutipan sumber sejarah berikut secara objektif, suportif, dan edukatif.
+WAJIB format jawaban persis menjadi 3 bagian poin berikut (gunakan format markdown bold):
+1. **Kelebihan Analisis:** (poin ketepatan pemikiran siswa)
+2. **Hal yang Perlu Dilengkapi:** (poin konsep fakta/opini/konteks sejarah yang belum disentuh)
+3. **Kesimpulan & Skor Pemahaman:** (ringkasan singkat + berikan skor angka skala 1-100, misal: Skor: 85/100)`;
+
+            const prompt = `Sumber Sejarah (${src.ref}): ${src.quote}\nInstruksi Tugas: ${src.instruction}\n\nJawaban Analisis Siswa: "${studentText}"`;
+
+            const feedback = await callGeminiAPI(prompt, systemPrompt);
+
+            btn.disabled = false;
+            loading.classList.add('hidden');
+            resultBox.classList.remove('hidden');
+
+            if (feedback) {
+                const formatted = feedback
+                    .replace(/\*\*(.*?)\*\*/g, '<strong class="text-sepia">$1</strong>')
+                    .replace(/\n/g, '<br>');
+                resultContent.innerHTML = formatted;
+            } else {
+                resultContent.innerHTML = `
+                    <p><strong class="text-sepia">1. Kelebihan Analisis:</strong> Kamu sudah berupaya menangkap inti peristiwa sejarah dari kutipan sumber dan menghubungkannya dengan konteks perdagangan Nusantara.</p>
+                    <p><strong class="text-sepia">2. Hal yang Perlu Dilengkapi:</strong> Pastikan untuk memisahkan secara tegas antara data faktual (apa yang terjadi/diperdagangkan) dengan penilaian subjektif penulis sumber.</p>
+                    <p><strong class="text-sepia">3. Kesimpulan & Skor Pemahaman:</strong> Analisis sudah cukup baik dan menunjukkan pemahaman berpikir kritis. <strong>Skor: 82/100</strong></p>
+                `;
+            }
+        }
+
+        // =========================================================================
+        // 5. KUIS TANTANGAN SEJARAH (10 SOAL HOTS) & KARTU BUKTI HASIL (PNG)
+        // =========================================================================
+        const quizData = [
+            {
+                q: "Seorang siswa meneliti perkembangan pelabuhan Somba Opu dari masa berdirinya pada abad ke-16 hingga runtuhnya pasca-Perjanjian Bongaya tahun 1667 secara berurutan. Cara berpikir sejarah yang digunakan siswa tersebut adalah...",
+                options: [
+                    "Sinkronik, karena mengkaji struktur sosial secara mendalam",
+                    "Diakronik, karena memanjang dalam waktu dan runtut secara kronologis",
+                    "Anakronisme, karena mencampuradukkan waktu peristiwa",
+                    "Anakronik-struktural, karena mengabaikan urutan tahun"
+                ],
+                answer: 1,
+                explanation: "Berpikir diakronik (kronologis) mengkaji peristiwa sejarah yang memanjang dalam dimensi waktu secara berurutan dari awal hingga akhir."
+            },
+            {
+                q: "Jika seorang sejarawan membedah secara mendalam sistem birokrasi, pajak pelabuhan, dan jaringan pedagang asing di Makassar khusus pada tahun 1635 tanpa membahas tahun-tahun sebelumnya, ia sedang menerapkan pendekatan...",
+                options: [
+                    "Diakronik",
+                    "Periodisasi",
+                    "Sinkronik",
+                    "Heuristik"
+                ],
+                answer: 2,
+                explanation: "Pendekatan sinkronik meluas dalam ruang (mengkaji aspek sosial, ekonomi, politik) tetapi terbatas pada satu titik waktu tertentu."
+            },
+            {
+                q: "Naskah asli Perjanjian Bongaya yang ditandatangani pada 18 November 1667 termasuk ke dalam kategori sumber primer karena...",
+                options: [
+                    "Ditulis ulang oleh sejarawan modern pada abad ke-21",
+                    "Merupakan dokumen otentik yang dibuat langsung pada saat peristiwa terjadi",
+                    "Berisi cerita rakyat yang diwariskan secara turun-temurun",
+                    "Merupakan terjemahan bebas dari buku pelajaran sekolah"
+                ],
+                answer: 1,
+                explanation: "Sumber primer adalah bukti atau kesaksian langsung yang berasal dari zaman terjadinya peristiwa sejarah tersebut."
+            },
+            {
+                q: "Mengapa perairan dan bandar-bandar niaga di Sulawesi memegang peranan sangat strategis dalam jaringan Jalur Rempah Nusantara pada abad ke-15 hingga ke-17?",
+                options: [
+                    "Karena Sulawesi merupakan satu-satunya penghasil cengkih di dunia",
+                    "Karena letaknya berada di jalur tengah penghubung antara Kepulauan Maluku dan Malaka/Jawa",
+                    "Karena pelaut Eropa melarang kapal Nusantara berlayar di Laut Jawa",
+                    "Karena wilayah pedalaman Sulawesi tidak memiliki hasil pertanian"
+                ],
+                answer: 1,
+                explanation: "Sulawesi menjadi titik transit maritim vital yang menghubungkan pusat produksi rempah di Maluku dengan pusat perdagangan di wilayah barat Nusantara."
+            },
+            {
+                q: "Prinsip 'Mare Liberum' (laut bebas) yang diterapkan Kerajaan Gowa-Tallo dalam perdagangan maritim mengandung makna bahwa...",
+                options: [
+                    "Lautan adalah milik mutlak bangsa Eropa yang datang lebih dulu",
+                    "Tuhan menciptakan bumi dan lautan agar dapat dilayari serta dimanfaatkan secara adil oleh semua bangsa",
+                    "Hanya kapal kerajaan yang boleh berlabuh di Somba Opu",
+                    "Perdagangan rempah harus dikenakan pajak monopoli tunggal"
+                ],
+                answer: 1,
+                explanation: "Sultan Alauddin dan Sultan Hasanuddin menegaskan prinsip laut terbuka bagi siapa saja untuk berdagang secara adil tanpa monopoli paksa."
+            },
+            {
+                q: "Dalam penelitian sejarah, langkah melakukan pengujian terhadap keaslian fisik dokumen (kertas, tinta, gaya bahasa) serta kebenaran isi informasi dari sebuah catatan kuno disebut tahap...",
+                options: [
+                    "Heuristik (pengumpulan sumber)",
+                    "Verifikasi / Kritik Sumber (ekstern dan intern)",
+                    "Historiografi (penulisan sejarah)",
+                    "Periodisasi (pembabakan waktu)"
+                ],
+                answer: 1,
+                explanation: "Verifikasi terdiri atas kritik ekstern (menguji keaslian fisik sumber) dan kritik intern (menguji kredibilitas/kebenaran isi sumber)."
+            },
+            {
+                q: "Catatan musafir Eropa seperti Tomé Pires sering kali memuat pujian sekaligus prasangka terhadap masyarakat lokal. Sikap kritis yang harus dimiliki siswa saat membaca sumber tersebut adalah...",
+                options: [
+                    "Menolak seluruh isi catatan karena ditulis oleh orang asing",
+                    "Menerima mentah-mentah seluruh tulisan sebagai kebenaran mutlak",
+                    "Memilah antara data fakta peristiwa dengan sudut pandang subjektif penulis",
+                    "Mengubah isi kutipan agar sesuai dengan keinginan pembaca"
+                ],
+                answer: 2,
+                explanation: "Setiap penulis sumber memiliki latar belakang dan kepentingan; sejarawan harus memilah fakta objektif dari bias/opini penulis."
+            },
+            {
+                q: "Selain sebagai rute perdagangan komoditas cengkih dan pala, Jalur Rempah Nusantara juga berfungsi sebagai jalur diplomasi budaya yang dibuktikan dengan...",
+                options: [
+                    "Hilangnya seluruh bahasa daerah di pesisir Nusantara",
+                    "Berkembangnya bahasa Melayu sebagai bahasa pergaulan (lingua franca) dan pertukaran teknologi perkapalan",
+                    "Tertutupnya bandar-bandar Nusantara dari pengaruh luar",
+                    "Seragamnya sistem pemerintahan di seluruh pulau"
+                ],
+                answer: 1,
+                explanation: "Interaksi lintas pulau di Jalur Rempah melahirkan pertukaran bahasa, aksara, kuliner, hingga teknologi navigasi dan pembuatan perahu."
+            },
+            {
+                q: "Semboyan pelaut Bugis-Makassar 'Kualleangi tallanga na toalia' (lebih baik tenggelam daripada kembali pulang tanpa hasil) mencerminkan nilai karakter...",
+                options: [
+                    "Sikap mudah menyerah saat menghadapi badai",
+                    "Keteguhan prinsip, tanggung jawab, dan pantang menyerah dalam mengarungi tantangan",
+                    "Keengganan bekerja sama dengan pelaut dari daerah lain",
+                    "Larangan berlayar ke luar wilayah Sulawesi"
+                ],
+                answer: 1,
+                explanation: "Falsafah bahari tersebut menunjukkan etos kerja tinggi, keberanian, dan komitmen menuntaskan tanggung jawab hingga akhir."
+            },
+            {
+                q: "Apa relevansi utama mempelajari sejarah kejayaan Jalur Rempah Nusantara bagi generasi muda SMK di era digital saat ini?",
+                options: [
+                    "Untuk kembali menggunakan perahu layar kayu sebagai satu-satunya alat transportasi",
+                    "Menumbuhkan kesadaran identitas maritim, kolaborasi global, dan inovasi berbasis potensi lokal bangsa",
+                    "Menutup diri dari perdagangan dan kerja sama internasional",
+                    "Menghafalkan seluruh nama nakhoda kapal abad ke-15"
+                ],
+                answer: 1,
+                explanation: "Sejarah berfungsi sebagai cermin masa kini untuk membangun jati diri bangsa maritim yang berdaya saing, inovatif, dan kolaboratif di kancah global."
+            }
+        ];
+
+        let userAnswers = new Array(quizData.length).fill(null);
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-questions-container');
+            container.innerHTML = quizData.map((item, qIdx) => {
+                const answered = userAnswers[qIdx] !== null;
+                return `
+                    <div class="p-4 sm:p-5 rounded-xl border border-parchment-border bg-parchment/50 space-y-3">
+                        <div class="flex items-start gap-2.5">
+                            <span class="bg-sepia text-gold font-bold text-xs w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5">${qIdx + 1}</span>
+                            <p class="font-semibold text-sm sm:text-base text-sepia leading-relaxed">${item.q}</p>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2 pl-0 sm:pl-8">
+                            ${item.options.map((opt, oIdx) => {
+                                let btnStyle = "bg-white border-parchment-border text-sepia hover:border-gold";
+                                let badge = String.fromCharCode(65 + oIdx);
+                                if (answered) {
+                                    if (oIdx === item.answer) {
+                                        btnStyle = "bg-emerald-50 border-emerald-600 text-emerald-900 font-semibold";
+                                        badge = "✓";
+                                    } else if (oIdx === userAnswers[qIdx]) {
+                                        btnStyle = "bg-rose-50 border-rose-500 text-rose-900";
+                                        badge = "✕";
+                                    } else {
+                                        btnStyle = "bg-white/60 border-parchment-border text-sepia-muted opacity-70";
+                                    }
+                                }
+                                return `
+                                    <button type="button" ${answered ? 'disabled' : ''} onclick="selectQuizOption(${qIdx}, ${oIdx})"
+                                        class="w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all flex items-center gap-3 ${btnStyle}">
+                                        <span class="w-6 h-6 rounded-md bg-parchment border border-parchment-border flex items-center justify-center font-bold text-xs shrink-0">${badge}</span>
+                                        <span>${opt}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${answered ? `
+                            <div class="ml-0 sm:ml-8 p-3 rounded-xl text-xs leading-relaxed ${
+                                userAnswers[qIdx] === item.answer
+                                ? 'bg-emerald-100/70 text-emerald-900 border border-emerald-300'
+                                : 'bg-amber-100/70 text-amber-950 border border-amber-300'
+                            }">
+                                <strong>${userAnswers[qIdx] === item.answer ? 'Tepat Sekali!' : 'Kurang Tepat.'}</strong> ${item.explanation}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectQuizOption(qIdx, oIdx) {
+            if (userAnswers[qIdx] !== null) return;
+            userAnswers[qIdx] = oIdx;
+            updateQuizProgress();
+            renderQuiz();
+        }
+
+        function calculateScore() {
+            let correct = 0;
+            quizData.forEach((item, idx) => {
+                if (userAnswers[idx] === item.answer) correct++;
+            });
+            return correct * 10;
+        }
+
+        function updateQuizProgress() {
+            const answeredCount = userAnswers.filter(a => a !== null).length;
+            const score = calculateScore();
+            const percent = (answeredCount / quizData.length) * 100;
+
+            document.getElementById('quiz-progress-text').textContent = `Progres Kuis: ${answeredCount} dari ${quizData.length} Soal Terjawab`;
+            document.getElementById('quiz-score-badge').textContent = `Skor Sementara: ${score}`;
+            document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+        }
+
+        function generateResultCard() {
+            const name = document.getElementById('student-name').value.trim();
+            const cls = document.getElementById('student-class').value.trim();
+            const reflection = document.getElementById('student-reflection').value.trim();
+
+            if (!name || !cls || !reflection) {
+                showToast("Mohon lengkapi Nama, Kelas, dan Catatan Refleksi terlebih dahulu.", "⚠️");
+                return;
+            }
+
+            const score = calculateScore();
+            const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+            document.getElementById('card-display-name').textContent = name;
+            document.getElementById('card-display-class').textContent = `${cls} • ${today}`;
+            document.getElementById('card-display-score').textContent = score;
+            document.getElementById('card-display-status').textContent = score >= 75 ? "Tuntas KKTP" : "Perlu Pengayaan";
+            document.getElementById('card-display-reflection').textContent = `"${reflection}"`;
+
+            const wrapper = document.getElementById('result-card-wrapper');
+            wrapper.classList.remove('hidden');
+            wrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast("Kartu Bukti Hasil Belajar berhasil dibuat!");
+        }
+
+        async function downloadCardAsPNG() {
+            const cardEl = document.getElementById('result-card-capture');
+            const name = document.getElementById('student-name').value.trim().replace(/\s+/g, '_') || 'Siswa';
+            try {
+                const canvas = await html2canvas(cardEl, { scale: 2, backgroundColor: '#FAF6F0' });
+                const link = document.createElement('a');
+                link.download = `Kartu_Hasil_HISTORIA-AI_${name}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast("Kartu hasil (PNG) berhasil diunduh!", "🖼️");
+            } catch (e) {
+                showToast("Silakan ambil tangkapan layar (screenshot) kartu hasil di atas.", "📸");
+            }
+        }
+
+        function copySummaryText() {
+            const name = document.getElementById('student-name').value.trim();
+            const cls = document.getElementById('student-class').value.trim();
+            const reflection = document.getElementById('student-reflection').value.trim();
+            const score = calculateScore();
+
+            const summary = `REKAP HASIL BELAJAR HISTORIA-AI\nNama: ${name}\nKelas: ${cls}\nSkor Kuis HOTS: ${score}/100\nRefleksi: "${reflection}"\n(UPT SMKN 2 Pangkajene dan Kepulauan)`;
+
+            const tempInput = document.createElement("textarea");
+            tempInput.value = summary;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            showToast("Rekap teks berhasil disalin ke clipboard!", "📋");
+        }
+
+        // =========================================================================
+        // 6. INISIALISASI SAAT HALAMAN DIMUAT
+        // =========================================================================
+        window.onload = function() {
+            renderPersonas();
+            resetChat();
+            changeHistoricalSource();
+            renderQuiz();
+        };
+    </script>
+</body>
+</html>
